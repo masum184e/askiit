@@ -42,8 +42,18 @@ def strip_wrapping_fence(formatted: str, raw: str) -> str:
     return match.group(1).strip() if match else formatted
 
 
+def format_sources(sources: list[dict]) -> str:
+    """Deterministic citation block, appended after LLM formatting."""
+    seen = dict.fromkeys(
+        f"{s['source']} (p. {s['page']})" for s in sources if s.get("source")
+    )
+    if not seen:
+        return ""
+    return "\n\n**Sources:**\n" + "\n".join(f"- {s}" for s in seen)
+
+
 async def assemble_node(state: GraphState) -> GraphState:
-    raw = content_to_text(state.get("final_response") or state.get("rag_answer")).strip()
+    raw = content_to_text(state.get("final_response")).strip()
     formatted_by_llm = False
 
     if not raw:
@@ -71,7 +81,14 @@ async def assemble_node(state: GraphState) -> GraphState:
             log.exception("%s | formatting failed, keeping raw answer", NODE_NAME)
             answer = raw
 
-    log.debug("%s | in_len=%d out_len=%d in=%s..%s out=%s...%s formatted=%s", NODE_NAME, len(raw), len(answer), raw[:5], raw[-5:], answer[:5], answer[-5:], formatted_by_llm)
+    # Only for RAG turns: state persists across turns, so don't reuse stale sources.
+    if state.get("intent") == "rag" and raw:
+        answer += format_sources(state.get("sources") or [])
+
+    log.debug(
+        "%s | in_len=%d out_len=%d in=%s..%s out=%s...%s formatted=%s",
+        NODE_NAME, len(raw), len(answer), raw[:5], raw[-5:], answer[:5], answer[-5:], formatted_by_llm,
+    )
 
     trace = [
         *state.get("trace", []),
@@ -83,7 +100,7 @@ async def assemble_node(state: GraphState) -> GraphState:
         },
     ]
     return {
-        **state, 
-        "final_response": answer, 
-        "trace": trace
+        **state,
+        "final_response": answer,
+        "trace": trace,
     }
