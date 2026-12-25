@@ -8,9 +8,9 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.logger import get_logger, StepTimer
-from app.routers import chat, achievements, students, spls
-from app.services.chat.tracing import setup_tracing
-from app.database import engine
+from app.routers import student
+# from app.services.chat.tracing import setup_tracing
+from app.db.session import engine
 from app.utils.helper import error_response
 from app.utils.log_color import (
     color_for_status,
@@ -20,7 +20,7 @@ from app.utils.log_color import (
 )
 
 import asyncio
-from app.services.chat.nodes.rag_service import rag_service
+# from app.services.chat.nodes.rag_service import rag_service
 
 log = get_logger(__name__)
 
@@ -40,11 +40,11 @@ async def lifespan(app: FastAPI):
         log.info("Database connection successful")
 
         # RAG index
-        try:
-            loaded = await asyncio.to_thread(rag_service.load_vector_store)
-            log.info("RAG index loaded" if loaded else "RAG index not found; upload PDFs to create it")
-        except Exception:
-            log.exception("RAG index load failed")
+        # try:
+            # loaded = await asyncio.to_thread(rag_service.load_vector_store)
+            # log.info("RAG index loaded" if loaded else "RAG index not found; upload PDFs to create it")
+        # except Exception:
+            # log.exception("RAG index load failed")
 
     except Exception:
         log.exception("Database connection failed")
@@ -66,11 +66,11 @@ async def lifespan(app: FastAPI):
 log.info("Booting AskIIT API...")
 
 # Tracing setup
-try:
-    with StepTimer(log, "Tracing setup"):
-        setup_tracing()
-except Exception:
-    log.exception("Tracing initialization failed")
+# try:
+#     with StepTimer(log, "Tracing setup"):
+#         setup_tracing()
+# except Exception:
+#     log.exception("Tracing initialization failed")
 
 
 app = FastAPI(
@@ -177,10 +177,10 @@ app.add_middleware(
 
 # Routers
 _ROUTERS = [
-    (chat.router, "Chat"),
-    (achievements.router, "Achievements"),
-    (students.router, "Students"),
-    (spls.router, "SPLs"),
+    # (chat.router, "Chat"),
+    # (achievements.router, "Achievements"),
+    (student.router, "Students"),
+    # (spls.router, "SPLs"),
 ]
 
 for router, tag in _ROUTERS:
