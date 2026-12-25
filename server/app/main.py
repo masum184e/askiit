@@ -8,7 +8,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.logger import get_logger, StepTimer
-from app.routers import student
+from app.routers import student, chat
 # from app.services.chat.tracing import setup_tracing
 from app.db.session import engine
 from app.utils.helper import error_response
@@ -177,7 +177,7 @@ app.add_middleware(
 
 # Routers
 _ROUTERS = [
-    # (chat.router, "Chat"),
+    (chat.router, "Chat"),
     # (achievements.router, "Achievements"),
     (student.router, "Students"),
     # (spls.router, "SPLs"),

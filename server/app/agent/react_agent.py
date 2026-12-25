@@ -62,6 +62,34 @@ class ReactAgent:
         )
 
         print(f"\nAssistant: {response}")
+        # Print token usage
+        for message in reversed(result["messages"]):
+        
+            if isinstance(message, AIMessage) and not message.tool_calls:
+            
+                print("\n--- TOKEN USAGE ---")
+
+                print(
+                    "Input Tokens:",
+                    message.usage_metadata.get("input_tokens", 0)
+                )
+                
+                print(
+                    "Output Tokens:",
+                    message.usage_metadata.get("output_tokens", 0)
+                )
+
+                print(
+                    "Total Tokens:",
+                    message.usage_metadata.get("total_tokens", 0)
+                )
+
+                print(
+                    "Finish Reason:",
+                    message.response_metadata.get("finish_reason")
+                )
+
+                break
 
         return response
 
@@ -70,24 +98,40 @@ class ReactAgent:
 
         for message in reversed(messages):
 
-            if (
-                isinstance(message, AIMessage)
-                and not message.tool_calls
-            ):
+            if not isinstance(message, AIMessage):
+                continue
 
-                content = message.content
+            # Ignore intermediate tool-calling messages
+            if message.tool_calls:
+                continue
 
-                if isinstance(content, str):
-                    return content
+            content = message.content
 
-                if isinstance(content, list):
+            # Normal string response
+            if isinstance(content, str):
+                if content.strip():
+                    return content.strip()
 
-                    return "".join(
-                        block["text"]
-                        for block in content
-                        if isinstance(block, dict)
-                        and block.get("type") == "text"
-                    )
+            # Multimodal or structured response
+            if isinstance(content, list):
+
+                text_parts = []
+
+                for block in content:
+
+                    if isinstance(block, str):
+                        text_parts.append(block)
+
+                    elif isinstance(block, dict):
+                        if block.get("type") == "text":
+                            text_parts.append(
+                                block.get("text", "")
+                            )
+
+                response = "".join(text_parts).strip()
+
+                if response:
+                    return response
 
         return "No response generated."
 

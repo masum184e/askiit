@@ -58,7 +58,7 @@ class Settings(BaseSettings):
 
     GROQ_MODEL: str = "qwen/qwen3.8-27b"
     GROQ_TEMPERATURE: float = Field(default=0.6, ge=0.0, le=2.0)
-    GROQ_MAX_TOKENS: int = Field(default=512, gt=0)
+    GROQ_MAX_TOKENS: int = Field(default=4096, gt=0)
     GROQ_TIMEOUT: int = Field(default=60, gt=0)
     GROQ_MAX_RETRIES: int = Field(default=2, ge=0)
 

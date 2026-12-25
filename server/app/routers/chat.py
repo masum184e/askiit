@@ -4,7 +4,7 @@ from uuid import uuid4
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
-from app.agent import ReactAgent
+from app.agent.react_agent import ReactAgent
 
 
 router = APIRouter(

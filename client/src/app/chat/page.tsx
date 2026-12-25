@@ -121,7 +121,6 @@ const Page = () => {
 
       if (!res.ok) throw new Error(`Request failed with status ${res.status}`);
       const data = await res.json();
-      console.log(data)
       const aiResponse = data.response ?? "No answer received";
 
       setChat((prev) => [...prev, { role: "ai", content: aiResponse }]);
