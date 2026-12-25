@@ -1,78 +1,60 @@
-from enum import Enum
-
-from fastapi import APIRouter, Depends, Query
-from fastapi.responses import JSONResponse
-from sqlalchemy.ext.asyncio import AsyncSession
-
-from app.database import get_db
-from app.services.database.spls import (
-    list_spls_service,
-    get_spl_service,
-)
-from app.utils.helper import error_response
-from app.logger import get_logger, StepTimer
-
-log = get_logger(__name__)
+from fastapi import APIRouter, Query, status
+from app.models.spl import SPLCategory, SPLCreate, SPLResponse, SPLUpdate
+from app.routers.dependencies import SPLServiceDep
 
 router = APIRouter()
 
 
-class SplCategory(str, Enum):
-    spl1 = "spl1"
-    spl2 = "spl2"
-    spl3 = "spl3"
+@router.post("/", response_model=SPLResponse, status_code=status.HTTP_201_CREATED)
+async def create_spl(
+    payload: SPLCreate,
+    service: SPLServiceDep,
+) -> SPLResponse:
+    return await service.create_spl(payload)
 
 
-@router.get("/spls", response_class=JSONResponse)
+@router.get("/", response_model=list[SPLResponse])
 async def list_spls(
-    db: AsyncSession = Depends(get_db),
-    search: str | None = Query(
-        None, max_length=100, description="Search by SPL name or description"
-    ),
-    category: SplCategory | None = Query(None, description="Filter by category"),
-    page: int = Query(1, ge=1),
-    size: int = Query(10, ge=1, le=50),
-):
-    log.info(
-        "list_spls | page=%d size=%d search=%r category=%s",
-        page, size, search, cat,
+    service: SPLServiceDep,
+    category: SPLCategory | None = Query(default=None),
+    supervisor: str | None = Query(default=None),
+    tech: str | None = Query(default=None),
+    student_roll: str | None = Query(default=None),
+    q: str | None = Query(default=None, description="Keyword in title or description"),
+    limit: int = Query(default=20, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+) -> list[SPLResponse]:
+    return await service.search_spls(
+        category=category,
+        supervisor=supervisor,
+        tech=tech,
+        student_roll=student_roll,
+        keyword=q,
+        limit=limit,
+        offset=offset,
     )
 
-    with StepTimer(log, f"list_spls_service [page={page} size={size}]"):
-        data = await list_spls_service(
-            db=db,
-            search=search,
-            category=cat,
-            page=page,
-            size=size,
-        )
 
-    total = data.get("total") if isinstance(data, dict) else None
-    log.info(
-        "list_spls done | search=%r page=%d size=%d category=%s total=%s",
-        page, size, search, cat, total,
-    )
-    return JSONResponse(status_code=200, content=data)
-
-
-@router.get("/spls/{spl_id}", response_class=JSONResponse)
+@router.get("/{spl_id}", response_model=SPLResponse)
 async def get_spl(
     spl_id: int,
-    db: AsyncSession = Depends(get_db),
-):
-    log.info("get_spl | id=%d", spl_id)
+    service: SPLServiceDep,
+) -> SPLResponse:
+    return await service.get_spl(spl_id)
 
-    with StepTimer(log, f"get_spl_service [id={spl_id}]"):
-        spl = await get_spl_service(db=db, spl_id=spl_id)
 
-    if spl is None:
-        log.info("get_spl not found | id=%d", spl_id)
-        return error_response(
-            error_type="NotFound",
-            message=f"SPL with ID {spl_id} not found.",
-            hint="Check the ID and try again.",
-            status_code=404,
-        )
+@router.patch("/{spl_id}", response_model=SPLResponse)
+async def update_spl(
+    spl_id: int,
+    payload: SPLUpdate,
+    service: SPLServiceDep,
+) -> SPLResponse:
+    return await service.update_spl(spl_id, payload)
 
-    log.info("get_spl done | id=%d", spl_id)
-    return JSONResponse(status_code=200, content=spl)
+
+@router.delete("/{spl_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_spl(
+    spl_id: int,
+    service: SPLServiceDep,
+) -> None:
+    await service.delete_spl(spl_id)

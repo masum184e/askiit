@@ -8,6 +8,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.logger import get_logger, StepTimer
+from app.core.exceptions import AppError
 from app.routers import chat, achievements, students, spls
 from app.services.chat.tracing import setup_tracing
 from app.database import engine
@@ -80,6 +81,10 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+
+@app.exception_handler(AppError)
+async def app_error_handler(_: Request, exc: AppError) -> JSONResponse:
+    return JSONResponse(status_code=exc.status_code, content={"detail": exc.message})
 
 # Exception handlers
 @app.exception_handler(SQLAlchemyError)

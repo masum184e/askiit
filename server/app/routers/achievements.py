@@ -1,71 +1,56 @@
-from fastapi import APIRouter, Depends, Query
-from fastapi.responses import JSONResponse
-from sqlalchemy.ext.asyncio import AsyncSession
-
-from app.database import get_db
-from app.services.database.achievements import (
-    list_achievements_service,
-    get_achievement_service,
-)
-from app.utils.helper import error_response
-from app.logger import get_logger, StepTimer
-
-log = get_logger(__name__)
+from fastapi import APIRouter, Query, status
+from app.models.achievement import AchievementCreate, AchievementResponse, AchievementUpdate
+from app.routers.dependencies import AchievementServiceDep
 
 router = APIRouter()
 
 
-@router.get("/achievements", response_class=JSONResponse)
+@router.post("/", response_model=AchievementResponse, status_code=status.HTTP_201_CREATED)
+async def create_achievement(
+    payload: AchievementCreate,
+    service: AchievementServiceDep,
+) -> AchievementResponse:
+    return await service.create_achievement(payload)
+
+
+@router.get("/", response_model=list[AchievementResponse])
 async def list_achievements(
-    db: AsyncSession = Depends(get_db),
-    search: str | None = Query(
-        None, max_length=100, description="Search achievements"
-    ),
-    page: int = Query(1, ge=1),
-    size: int = Query(9, ge=1, le=50),
-):
-    log.info(
-        "list_achievements | page=%d size=%d search=%r",
-        page, size, search
+    service: AchievementServiceDep,
+    student_roll: str | None = Query(default=None),
+    category: str | None = Query(default=None),
+    q: str | None = Query(default=None, description="Keyword in title, event, or position"),
+    limit: int = Query(default=20, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+) -> list[AchievementResponse]:
+    return await service.search_achievements(
+        student_roll=student_roll,
+        category=category,
+        keyword=q,
+        limit=limit,
+        offset=offset,
     )
 
-    with StepTimer(log, f"list_achievements_service [page={page} size={size}]"):
-        data = await list_achievements_service(
-            db=db,
-            search=search,
-            page=page,
-            size=size,
-        )
 
-    total = data.get("total") if isinstance(data, dict) else None
-    log.info(
-        "list_achievements done | page=%d size=%d search=%r  total=%s",
-        page, size, search, total,
-    )
-    return JSONResponse(status_code=200, content=data)
-
-
-@router.get("/achievements/{achievement_id}", response_class=JSONResponse)
+@router.get("/{achievement_id}", response_model=AchievementResponse)
 async def get_achievement(
     achievement_id: int,
-    db: AsyncSession = Depends(get_db),
-):
-    log.info("get_achievement | id=%d", achievement_id)
+    service: AchievementServiceDep,
+) -> AchievementResponse:
+    return await service.get_achievement(achievement_id)
 
-    with StepTimer(log, f"get_achievement_service [id={achievement_id}]"):
-        achievement = await get_achievement_service(
-            db=db,
-            achievement_id=achievement_id,
-        )
 
-    if achievement is None:
-        log.info("get_achievement not found | id=%d", achievement_id)
-        return error_response(
-            error_type="NotFound",
-            message=f"Achievement with ID {achievement_id} not found.",
-            hint="Check the ID and try again.",
-            status_code=404,
-        )
+@router.patch("/{achievement_id}", response_model=AchievementResponse)
+async def update_achievement(
+    achievement_id: int,
+    payload: AchievementUpdate,
+    service: AchievementServiceDep,
+) -> AchievementResponse:
+    return await service.update_achievement(achievement_id, payload)
 
-    log.info("get_achievement done | id=%d", achievement_id)
-    return JSONResponse(status_code=200, content=achievement)
+
+@router.delete("/{achievement_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_achievement(
+    achievement_id: int,
+    service: AchievementServiceDep,
+) -> None:
+    await service.delete_achievement(achievement_id)

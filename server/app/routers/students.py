@@ -1,70 +1,70 @@
-from fastapi import APIRouter, Depends, Path, Query
-from fastapi.responses import JSONResponse
-from sqlalchemy.ext.asyncio import AsyncSession
-
-from app.database import get_db
-from app.services.database.students import (
-    list_students_service,
-    get_student_service,
-)
-from app.utils.helper import error_response
-from app.logger import get_logger, StepTimer
-
-log = get_logger(__name__)
+from fastapi import APIRouter, Query, status
+from pydantic import BaseModel, EmailStr
+from app.models.student import StudentCreate, StudentResponse, StudentUpdate
+from app.routers.dependencies import StudentServiceDep
 
 router = APIRouter()
 
 
-@router.get("/students", response_class=JSONResponse)
+class LoginRequest(BaseModel):
+    email: EmailStr
+    password: str
+
+
+@router.post("/signup", response_model=StudentResponse, status_code=status.HTTP_201_CREATED)
+async def register_student(
+    payload: StudentCreate,
+    service: StudentServiceDep,
+) -> StudentResponse:
+    return await service.register_student(payload)
+
+
+@router.post("/signin", response_model=StudentResponse)
+async def signin_student(
+    payload: LoginRequest,
+    service: StudentServiceDep,
+) -> StudentResponse:
+    return await service.authenticate_student(payload.email, payload.password)
+
+
+@router.get("/", response_model=list[StudentResponse])
 async def list_students(
-    db: AsyncSession = Depends(get_db),
-    search: str | None = Query(
-        None, max_length=100, description="Search by Student name or email or mobile"
-    ),
-    session: str | None = Query(None, max_length=50),
-    page: int = Query(1, ge=1),
-    size: int = Query(10, ge=1, le=50),
-):
-    log.info(
-        "list_students | page=%d size=%d search=%r session=%s",
-        page, size, search, session
+    service: StudentServiceDep,
+    q: str | None = Query(default=None, description="Search by name, roll, or bio"),
+    batch: int | None = Query(default=None, ge=1, le=50),
+    skill: str | None = Query(default=None),
+    limit: int = Query(default=20, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+) -> list[StudentResponse]:
+    return await service.search_students(
+        search_term=q,
+        batch=batch,
+        skill=skill,
+        limit=limit,
+        offset=offset,
     )
 
-    with StepTimer(log, f"list_students_service [page={page} size={size}]"):
-        data = await list_students_service(
-            db=db,
-            search=search,
-            session=session,
-            page=page,
-            size=size,
-        )
 
-    total = data.get("total") if isinstance(data, dict) else None
-    log.info(
-        "list_students done | page=%d size=%d search=%r session=%s total=%s",
-        page, size, search, session, total,
-    )
-    return JSONResponse(status_code=200, content=data)
-
-
-@router.get("/students/{student_id}", response_class=JSONResponse)
+@router.get("/{roll}", response_model=StudentResponse)
 async def get_student(
-    student_id: str = Path(..., min_length=1, max_length=64),
-    db: AsyncSession = Depends(get_db),
-):
-    log.info("get_student | id=%s", student_id)
+    roll: str,
+    service: StudentServiceDep,
+) -> StudentResponse:
+    return await service.get_student(roll)
 
-    with StepTimer(log, f"get_student_service [id={student_id}]"):
-        student = await get_student_service(db=db, student_id=student_id)
 
-    if student is None:
-        log.info("get_student not found | id=%s", student_id)
-        return error_response(
-            error_type="NotFound",
-            message=f"Student with ID {student_id} not found.",
-            hint="Check the ID and try again.",
-            status_code=404,
-        )
+@router.patch("/{roll}", response_model=StudentResponse)
+async def update_student(
+    roll: str,
+    payload: StudentUpdate,
+    service: StudentServiceDep,
+) -> StudentResponse:
+    return await service.update_student(roll, payload)
 
-    log.info("get_student done | id=%s", student_id)
-    return JSONResponse(status_code=200, content=student)
+
+@router.delete("/{roll}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_student(
+    roll: str,
+    service: StudentServiceDep,
+) -> None:
+    await service.delete_student(roll)
