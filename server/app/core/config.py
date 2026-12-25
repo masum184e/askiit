@@ -25,6 +25,9 @@ class Settings(BaseSettings):
 
     # Database (Async PostgreSQL)
     DATABASE_URL: str = Field(..., description="Async SQLAlchemy URL (postgresql+asyncpg://...)")
+    DB_POOL_SIZE: int = Field(default=10, ge=1, le=50)
+    DB_MAX_OVERFLOW: int = Field(default=20, ge=0, le=100)
+    DB_POOL_PRE_PING: bool = True
 
     # Tiered LLM & Embeddings
     GROQ_API_KEY: SecretStr = Field(...)
