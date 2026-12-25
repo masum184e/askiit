@@ -1,31 +1,39 @@
-from sqlalchemy import Column, BigInteger, String, Text, DateTime, ForeignKey, Table
-from sqlalchemy.orm import relationship
-from sqlalchemy.sql import func
-from app.database import Base
+from datetime import date, datetime
+from pydantic import ConfigDict, Field, HttpUrl
+from app.models.student import DomainBaseModel
 
-# Association table between Achievement and Student
-achievement_member = Table(
-    "achievement_member",
-    Base.metadata,
-    Column("achievement_id", BigInteger, ForeignKey("achievement.achievement_id"), primary_key=True),
-    Column("student_id", String(20), ForeignKey("student.student_id"), primary_key=True),
-)
 
-class Achievement(Base):
-    __tablename__ = 'achievement'
-
-    achievement_id = Column(BigInteger, primary_key=True, autoincrement=True)
-    competition_name = Column(String(200), nullable=False)
-    position = Column(String(50))
-    description = Column(Text)
-    created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
-    updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False)
-    deleted_at = Column(DateTime(timezone=True), nullable=True)
-
-    # Relationships with students
-    students = relationship(
-        "Student",
-        secondary=achievement_member,
-        back_populates="achievements",
-        lazy="selectin"
+class AchievementBase(DomainBaseModel):
+    title: str = Field(..., min_length=3, max_length=200)
+    event_name: str = Field(..., min_length=2, max_length=200)
+    position: str = Field(..., min_length=1, max_length=80, examples=["Champion", "1st Runner-Up"])
+    category: str = Field(
+        default="Hackathon",
+        max_length=60,
+        examples=["Hackathon", "Competitive Programming", "Research", "Datathon"],
     )
+    description: str | None = Field(default=None, max_length=2000)
+    achieved_date: date | None = None
+    proof_url: HttpUrl | None = None
+
+
+class AchievementCreate(AchievementBase):
+    model_config = ConfigDict(extra="forbid")
+    student_rolls: list[str] = Field(..., min_length=1, max_length=10)
+
+
+class AchievementUpdate(DomainBaseModel):
+    model_config = ConfigDict(extra="forbid")
+    title: str | None = Field(default=None, min_length=3, max_length=200)
+    event_name: str | None = Field(default=None, min_length=2, max_length=200)
+    position: str | None = Field(default=None, min_length=1, max_length=80)
+    category: str | None = Field(default=None, max_length=60)
+    description: str | None = Field(default=None, max_length=2000)
+    achieved_date: date | None = None
+    proof_url: HttpUrl | None = None
+
+
+class AchievementResponse(AchievementBase):
+    id: int
+    student_rolls: list[str] = Field(default_factory=list)
+    created_at: datetime | None = None

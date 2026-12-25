@@ -1,39 +1,56 @@
-from sqlalchemy import Column, String, Text, DateTime
-from sqlalchemy.orm import relationship
-from sqlalchemy.sql import func
-from app.database import Base
+import re
+from datetime import datetime
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, HttpUrl, field_validator
 
-class Student(Base):
-    __tablename__ = "student"
 
-    student_id = Column(String(20), primary_key=True)
-    name = Column(String(200), nullable=False)
-    email = Column(String(320), unique=True, nullable=False)
-    mobile = Column(String(32), unique=True, nullable=True)
-    session = Column(String(32), nullable=False)
-    address = Column(Text, nullable=False)
-    internship_company = Column(String(200), nullable=True)
-    internship_technology = Column(String(200), nullable=True)
-    codeforces_handle = Column(String(100), nullable=True)
-    leetcode_handle = Column(String(100), nullable=True)
-    image = Column(String(512), nullable=True)
+class DomainBaseModel(BaseModel):
+    """Shared Pydantic v2 configuration for all askiit domain schemas."""
 
-    created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
-    updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False)
-    deleted_at = Column(DateTime(timezone=True), nullable=True)
-
-    # Many-to-many with Achievement
-    achievements = relationship(
-        "Achievement",
-        secondary="achievement_member",
-        back_populates="students",
-        lazy="selectin"
+    model_config = ConfigDict(
+        from_attributes=True,
+        populate_by_name=True,
+        str_strip_whitespace=True,
     )
 
-    # Many-to-many with SPL
-    spls = relationship(
-        "SPL",
-        secondary="spl_member",
-        back_populates="students",
-        lazy="selectin"
-    )
+
+class StudentBase(DomainBaseModel):
+    roll: str = Field(..., min_length=4, max_length=20, examples=["BSSE-1401"])
+    name: str = Field(..., min_length=2, max_length=120)
+    email: EmailStr
+    batch: int = Field(..., ge=1, le=50, description="IIT batch number (e.g., 14)")
+    session: str = Field(..., max_length=20, examples=["2021-22"])
+    bio: str | None = Field(default=None, max_length=1000)
+    github_url: HttpUrl | None = None
+    linkedin_url: HttpUrl | None = None
+    codeforces_handle: str | None = Field(default=None, max_length=60)
+    skills: list[str] = Field(default_factory=list)
+
+    @field_validator("roll", mode="before")
+    @classmethod
+    def normalize_roll(cls, value: str) -> str:
+        match = re.match(r"^([a-zA-Z]+)[-\s]?(\d+)$", value.strip())
+        if not match:
+            return value.strip().upper()
+        dept, number = match.groups()
+        return f"{dept.upper()}-{number}"
+
+
+class StudentCreate(StudentBase):
+    model_config = ConfigDict(extra="forbid")
+    password: str = Field(..., min_length=8, max_length=128)
+
+
+class StudentUpdate(DomainBaseModel):
+    model_config = ConfigDict(extra="forbid")
+    name: str | None = Field(default=None, min_length=2, max_length=120)
+    bio: str | None = Field(default=None, max_length=1000)
+    github_url: HttpUrl | None = None
+    linkedin_url: HttpUrl | None = None
+    codeforces_handle: str | None = Field(default=None, max_length=60)
+    skills: list[str] | None = None
+
+
+class StudentResponse(StudentBase):
+    id: int
+    created_at: datetime | None = None
+    updated_at: datetime | None = None
