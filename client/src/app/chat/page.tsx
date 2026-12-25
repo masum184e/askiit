@@ -13,8 +13,55 @@ const Page = () => {
   const endOfMessagesRef = useRef<HTMLDivElement | null>(null);
   const [loading, setLoading] = useState(false);
   const [input, setInput] = useState("");
-  const [chat, setChat] = useState<{ role: "user" | "ai"; content: string }[]>([]);
+  const [chat, setChat] = useState<{ role: "user" | "ai"; content: string }[]>(
+    [],
+  );
 
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key === "Backspace") {
+        e.preventDefault();
+
+        if (loading) return;
+
+        setChat([]);
+        setInput("");
+
+        localStorage.removeItem(STORAGE_KEY);
+        localStorage.removeItem(THREAD_ID);
+        localStorage.removeItem(EXPIRY_KEY);
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [loading]);
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key === "Backspace") {
+        e.preventDefault();
+
+        if (loading) return;
+
+        setChat([]);
+        setInput("");
+
+        localStorage.removeItem(STORAGE_KEY);
+        localStorage.removeItem(THREAD_ID);
+        localStorage.removeItem(EXPIRY_KEY);
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [loading]);
   /** Load chat from localStorage if still valid */
   useEffect(() => {
     const expiry = localStorage.getItem(EXPIRY_KEY);
@@ -74,7 +121,8 @@ const Page = () => {
 
       if (!res.ok) throw new Error(`Request failed with status ${res.status}`);
       const data = await res.json();
-      const aiResponse = data.answer ?? "No answer received";
+      console.log(data)
+      const aiResponse = data.response ?? "No answer received";
 
       setChat((prev) => [...prev, { role: "ai", content: aiResponse }]);
     } catch (error) {
@@ -99,14 +147,93 @@ const Page = () => {
   };
 
   useEffect(() => {
-    endOfMessagesRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [chat]);
+    endOfMessagesRef.current?.scrollIntoView({
+      behavior: loading ? "auto" : "smooth",
+      block: "end",
+    });
+  }, [chat, loading]);
 
   const suggestions = [
-    { title: "Find Question Papers", subtitle: "Show me Data Structures papers from 2022-2023", color: "blue", icon: (<svg className="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"></path></svg>) },
-    { title: "Browse Student Projects", subtitle: "Find web development projects by Batch 2022", color: "green", icon: (<svg className="w-4 h-4 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"></path></svg>) },
-    { title: "Connect with Students", subtitle: "Help me find alumni working in software companies", color: "purple", icon: (<svg className="w-5 h-5 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 20h5v-2a4 4 0 00-3-3.87M9 20H4v-2a4 4 0 013-3.87M16 7a4 4 0 11-8 0 4 4 0 018 0zm6 13v-2a4 4 0 00-3-3.87M4 20v-2a4 4 0 013-3.87" /></svg>) },
-    { title: "Get Academic Help", subtitle: "Explain database normalization with examples", color: "orange", icon: (<svg className="w-4 h-4 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.746 0 3.332.477 4.5 1.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg>) },
+    {
+      title: "Find Question Papers",
+      subtitle: "Show me Data Structures papers from 2022-2023",
+      color: "blue",
+      icon: (
+        <svg
+          className="w-4 h-4 text-blue-600"
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
+        >
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth="2"
+            d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"
+          ></path>
+        </svg>
+      ),
+    },
+    {
+      title: "Browse Student Projects",
+      subtitle: "Find web development projects by Batch 2022",
+      color: "green",
+      icon: (
+        <svg
+          className="w-4 h-4 text-green-600"
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
+        >
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth="2"
+            d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"
+          ></path>
+        </svg>
+      ),
+    },
+    {
+      title: "Connect with Students",
+      subtitle: "Help me find alumni working in software companies",
+      color: "purple",
+      icon: (
+        <svg
+          className="w-5 h-5 text-purple-600"
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
+        >
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth="2"
+            d="M17 20h5v-2a4 4 0 00-3-3.87M9 20H4v-2a4 4 0 013-3.87M16 7a4 4 0 11-8 0 4 4 0 018 0zm6 13v-2a4 4 0 00-3-3.87M4 20v-2a4 4 0 013-3.87"
+          />
+        </svg>
+      ),
+    },
+    {
+      title: "Get Academic Help",
+      subtitle: "Explain database normalization with examples",
+      color: "orange",
+      icon: (
+        <svg
+          className="w-4 h-4 text-orange-600"
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
+        >
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth="2"
+            d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.746 0 3.332.477 4.5 1.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"
+          ></path>
+        </svg>
+      ),
+    },
   ];
 
   return (
@@ -118,8 +245,13 @@ const Page = () => {
           {chat.length === 0 && (
             <div className="-mt-20 space-y-8 text-center">
               <div className="space-y-4">
-                <h1 className="text-4xl font-bold text-gray-700">How can I help you today?</h1>
-                <p className="text-lg text-gray-600">Ask me anything, and I{"'"}ll do my best to help you learn and solve problems.</p>
+                <h1 className="text-4xl font-bold text-gray-700">
+                  How can I help you today?
+                </h1>
+                <p className="text-lg text-gray-600">
+                  Ask me anything, and I{"'"}ll do my best to help you learn and
+                  solve problems.
+                </p>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-3xl mx-auto">
                 {suggestions.map((item, index) => (
@@ -130,12 +262,18 @@ const Page = () => {
                     onClick={() => handleSuggestionClick(item.subtitle)}
                   >
                     <div className="flex items-start space-x-3">
-                      <div className={`w-8 h-8 bg-${item.color}-100 rounded-lg flex items-center justify-center group-hover:bg-${item.color}-200 transition-colors duration-200`}>
+                      <div
+                        className={`w-8 h-8 bg-${item.color}-100 rounded-lg flex items-center justify-center group-hover:bg-${item.color}-200 transition-colors duration-200`}
+                      >
                         {item.icon}
                       </div>
                       <div>
-                        <h3 className="font-medium text-gray-700">{item.title}</h3>
-                        <p className="text-sm text-gray-600 mt-1">{item.subtitle}</p>
+                        <h3 className="font-medium text-gray-700">
+                          {item.title}
+                        </h3>
+                        <p className="text-sm text-gray-600 mt-1">
+                          {item.subtitle}
+                        </p>
                       </div>
                     </div>
                   </button>
@@ -144,12 +282,14 @@ const Page = () => {
             </div>
           )}
           {chat.length !== 0 && (
-            <div className="pt-[95px] p-4 h-[calc(100vh-100px)] overflow-y-auto space-y-3 scrollable-hidden">
+            <div className="pt-24 pb-32 px-4 h-screen overflow-y-auto space-y-4 scrollable-hidden">
               {chat.map((msg, i) => (
                 <article
                   key={i}
-                  className={`${styles.markdown} text-justify px-4 rounded-2xl shadow max-w-[75%] text-sm leading-relaxed ${
-                    msg.role === "user" ? "bg-indigo-100  self-end ml-auto" : "bg-gray-100 self-start mr-auto"
+                  className={`${styles.markdown} break-words whitespace-normal min-w-0 px-4 py-3 rounded-2xl shadow max-w-[85%] w-fit text-sm leading-relaxed ${
+                    msg.role === "user"
+                      ? "bg-indigo-100 self-end ml-auto"
+                      : "bg-gray-100 self-start mr-auto"
                   }`}
                 >
                   <ReactMarkdown remarkPlugins={[remarkGfm]}>
