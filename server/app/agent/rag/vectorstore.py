@@ -1,4 +1,3 @@
-
 from pathlib import Path
 from typing import Any, Literal
 
@@ -34,6 +33,10 @@ class ChromaVectorStore:
             exist_ok=True,
         )
 
+        self.collection_name = collection_name
+        self.embedding_model = embedding_model
+        self.distance_metric = distance_metric
+
         self.db = Chroma(
             collection_name=collection_name,
             embedding_function=embedding_model,
@@ -46,26 +49,45 @@ class ChromaVectorStore:
     def get(self) -> Chroma:
         return self.db
 
-    # Document Management
-    def add_document(self, document: Document) -> None:
+    def reset(self):
+        # Delete existing collection
+        self.db.delete_collection()
 
-        if document.id is None:
-            raise ValueError("Document ID is required.")
-
-        self.db.add_documents(
-            documents=[document],
-            ids=[str(document.id)],
+        # Reinitialize the vector store
+        self.db = Chroma(
+            collection_name=self.collection_name,
+            embedding_function=self.embedding_model,
+            persist_directory=str(self.persist_directory),
+            collection_metadata={
+                "hnsw:space": self.distance_metric,
+            },
         )
+
+    def count(self) -> int:
+        """Return the total number of documents in the collection."""
+        return self.db._collection.count()
 
     def add_documents(
         self,
         documents: list[Document],
+        ids: list[str] | None = None,
     ) -> None:
 
         if not documents:
             return
 
-        ids = [str(doc.id) if doc.id is not None else "" for doc in documents]
+        if ids is None:
+            ids = [
+                str(doc.id) if doc.id is not None else ""
+                for doc in documents
+            ]
+
+        if len(documents) != len(ids):
+            raise ValueError(
+                "Number of documents must match number of IDs."
+            )
+
+        ids = [str(doc_id).strip() for doc_id in ids]
 
         if any(not doc_id for doc_id in ids):
             raise ValueError("All documents must have IDs.")
@@ -205,3 +227,15 @@ class ChromaVectorStore:
         raise ValueError(
             f"Unsupported search type: {search_type}"
         )
+
+def create_vector_store(
+    settings,
+    embedding_model: Embeddings,
+) -> ChromaVectorStore:
+
+    return ChromaVectorStore(
+        persist_directory=settings.CHROMA_PERSIST_DIRECTORY,
+        embedding_model=embedding_model,
+        collection_name=settings.CHROMA_COLLECTION_NAME,
+        distance_metric=settings.CHROMA_DISTANCE_METRIC,
+    )

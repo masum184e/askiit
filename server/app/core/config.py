@@ -39,9 +39,19 @@ class Settings(BaseSettings):
     DB_POOL_PRE_PING: bool = True
 
     # Chroma Vector Database
-    CHROMA_PERSIST_DIRECTORY: Path = Path("index/chroma")
+    CHROMA_PERSIST_DIRECTORY: Path = SERVER_ROOT / "app" / "agent" / "rag" / "static" / "chroma"
     CHROMA_COLLECTION_NAME: str = "rag_documents"
     CHROMA_DISTANCE_METRIC: Literal["cosine", "l2", "ip"] = "cosine"
+
+    # RAG / Ingestion
+    SUPPORTED: set[str] = {".txt", ".md"}
+    INGESTION_REPORT: Path = SERVER_ROOT / "app" / "reports"
+    DATA_DIR: Path = SERVER_ROOT / "app" / "agent" / "rag" / "static" / "documents"
+    CHUNK_SIZE: int = Field(default=800, gt=0)
+    CHUNK_OVERLAP: int = Field(default=100, ge=0)
+
+    # Embedding Model
+    EMBEDDING_MODEL_NAME: str = "sentence-transformers/all-MiniLM-L6-v2"
 
     # Groq LLM
     GROQ_API_KEY: SecretStr = Field(...)

@@ -1,0 +1,14 @@
+{
+    "documents_loaded": 2,
+    "chunks_created": 263,
+    "total_vectors": 263,
+    "sources": [
+        "nstu.md",
+        "syllabus.md"
+    ],
+    "skipped": [
+        "syllabus.pdf"
+    ],
+    "elapsed_seconds": 28.344146490097046,
+    "generated_at": "2026-12-25T17:45:58.333083+00:00"
+}
