@@ -177,7 +177,7 @@ app.add_middleware(
 
 # Routers
 _ROUTERS = [
-    (chat.router, "Chat"),
+    # (chat.router, "Chat"),
     (achievements.router, "Achievements"),
     (students.router, "Students"),
     (spls.router, "SPLs"),
