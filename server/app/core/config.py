@@ -38,6 +38,11 @@ class Settings(BaseSettings):
     DB_MAX_OVERFLOW: int = Field(default=20, ge=0, le=100)
     DB_POOL_PRE_PING: bool = True
 
+    # Chroma Vector Database
+    CHROMA_PERSIST_DIRECTORY: Path = Path("index/chroma")
+    CHROMA_COLLECTION_NAME: str = "rag_documents"
+    CHROMA_DISTANCE_METRIC: Literal["cosine", "l2", "ip"] = "cosine"
+
     # Groq LLM
     GROQ_API_KEY: SecretStr = Field(...)
 
