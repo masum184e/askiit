@@ -1,144 +1,203 @@
+
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
-from app.models.achievement import AchievementCreate, AchievementResponse, AchievementUpdate
+
+from app.models.student import (
+    StudentCreate,
+    StudentResponse,
+    StudentUpdate,
+)
 
 
-class AchievementRepository:
-    """Data-access layer for student achievements and competition awards."""
+class StudentRepository:
+    """Data-access layer for student records using async SQL."""
 
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
 
-    async def create(self, payload: AchievementCreate) -> AchievementResponse:
-        insert_award = text("""
-            INSERT INTO achievements (
-                title, event_name, position, category,
-                description, achieved_date, proof_url
+    async def create(self, payload: StudentCreate) -> StudentResponse:
+        query = text("""
+            INSERT INTO students (
+                student_id,
+                name,
+                email,
+                mobile,
+                image,
+                session,
+                address,
+                internship_company,
+                internship_technology,
+                codeforces_handle,
+                leetcode_handle
             )
             VALUES (
-                :title, :event_name, :position, :category,
-                :description, :achieved_date, :proof_url
+                :student_id,
+                :name,
+                :email,
+                :mobile,
+                :image,
+                :session,
+                :address,
+                :internship_company,
+                :internship_technology,
+                :codeforces_handle,
+                :leetcode_handle
             )
-            RETURNING id, title, event_name, position, category,
-                      description, achieved_date, proof_url, created_at
+            RETURNING *
         """)
-        params = {
-            "title": payload.title,
-            "event_name": payload.event_name,
-            "position": payload.position,
-            "category": payload.category,
-            "description": payload.description,
-            "achieved_date": payload.achieved_date,
-            "proof_url": str(payload.proof_url) if payload.proof_url else None,
-        }
-        result = await self.session.execute(insert_award, params)
-        award_row = dict(result.mappings().one())
 
-        if payload.student_rolls:
-            insert_recipient = text("""
-                INSERT INTO achievement_recipients (achievement_id, student_roll)
-                VALUES (:achievement_id, :student_roll)
-            """)
-            await self.session.execute(
-                insert_recipient,
-                [
-                    {"achievement_id": award_row["id"], "student_roll": r}
-                    for r in payload.student_rolls
-                ],
-            )
+        params = payload.model_dump()
 
+        result = await self.session.execute(query, params)
         await self.session.commit()
-        award_row["student_rolls"] = payload.student_rolls
-        return AchievementResponse.model_validate(award_row)
 
-    async def get_by_id(self, achievement_id: int) -> AchievementResponse | None:
+        row = result.mappings().one()
+        return StudentResponse.model_validate(dict(row))
+
+    async def get_by_id(self, student_id: str) -> StudentResponse | None:
         query = text("""
-            SELECT
-                a.id, a.title, a.event_name, a.position, a.category,
-                a.description, a.achieved_date, a.proof_url, a.created_at,
-                COALESCE(
-                    ARRAY_AGG(ar.student_roll) FILTER (WHERE ar.student_roll IS NOT NULL),
-                    '{}'
-                ) AS student_rolls
-            FROM achievements a
-            LEFT JOIN achievement_recipients ar ON ar.achievement_id = a.id
-            WHERE a.id = :achievement_id
-            GROUP BY a.id
+            SELECT *
+            FROM students
+            WHERE student_id = :student_id
+              AND deleted_at IS NULL
         """)
-        result = await self.session.execute(query, {"achievement_id": achievement_id})
+
+        result = await self.session.execute(
+            query, {"student_id": student_id}
+        )
+
         row = result.mappings().one_or_none()
-        return AchievementResponse.model_validate(dict(row)) if row else None
+
+        return StudentResponse.model_validate(dict(row)) if row else None
+
+    async def get_by_email(self, email: str) -> dict | None:
+        query = text("""
+            SELECT *
+            FROM students
+            WHERE email = :email
+              AND deleted_at IS NULL
+        """)
+
+        result = await self.session.execute(
+            query, {"email": email}
+        )
+
+        row = result.mappings().one_or_none()
+
+        return dict(row) if row else None
 
     async def search(
         self,
         *,
-        student_roll: str | None = None,
-        category: str | None = None,
-        keyword: str | None = None,
+        search_term: str | None = None,
+        session: str | None = None,
         limit: int = 20,
         offset: int = 0,
-    ) -> list[AchievementResponse]:
+    ) -> list[StudentResponse]:
+
         query = text("""
-            SELECT
-                a.id, a.title, a.event_name, a.position, a.category,
-                a.description, a.achieved_date, a.proof_url, a.created_at,
-                COALESCE(
-                    ARRAY_AGG(ar.student_roll) FILTER (WHERE ar.student_roll IS NOT NULL),
-                    '{}'
-                ) AS student_rolls
-            FROM achievements a
-            LEFT JOIN achievement_recipients ar ON ar.achievement_id = a.id
-            WHERE (:category IS NULL OR a.category ILIKE :category)
-              AND (:student_roll IS NULL OR EXISTS (
-                  SELECT 1 FROM achievement_recipients r2
-                  WHERE r2.achievement_id = a.id AND r2.student_roll = :student_roll
-              ))
+            SELECT *
+            FROM students
+            WHERE deleted_at IS NULL
+              AND (:session IS NULL OR session = :session)
               AND (
-                  :keyword IS NULL
-                  OR a.title ILIKE :kw_pattern
-                  OR a.event_name ILIKE :kw_pattern
-                  OR a.position ILIKE :kw_pattern
+                  :search_term IS NULL
+                  OR name ILIKE :pattern
+                  OR student_id ILIKE :pattern
+                  OR email ILIKE :pattern
+                  OR codeforces_handle ILIKE :pattern
+                  OR leetcode_handle ILIKE :pattern
               )
-            GROUP BY a.id
-            ORDER BY a.achieved_date DESC NULLS LAST, a.id DESC
+            ORDER BY created_at DESC
             LIMIT :limit OFFSET :offset
         """)
+
         params = {
-            "category": category,
-            "student_roll": student_roll,
-            "keyword": keyword,
-            "kw_pattern": f"%{keyword}%" if keyword else None,
+            "session": session,
+            "search_term": search_term,
+            "pattern": f"%{search_term}%" if search_term else None,
             "limit": limit,
             "offset": offset,
         }
+
         result = await self.session.execute(query, params)
-        return [AchievementResponse.model_validate(dict(r)) for r in result.mappings().all()]
+
+        return [
+            StudentResponse.model_validate(dict(row))
+            for row in result.mappings().all()
+        ]
 
     async def update(
-        self, achievement_id: int, payload: AchievementUpdate
-    ) -> AchievementResponse | None:
+        self,
+        student_id: str,
+        payload: StudentUpdate,
+    ) -> StudentResponse | None:
+
         updates = payload.model_dump(exclude_unset=True)
+
         if not updates:
-            return await self.get_by_id(achievement_id)
+            return await self.get_by_id(student_id)
 
-        if "proof_url" in updates and updates["proof_url"] is not None:
-            updates["proof_url"] = str(updates["proof_url"])
+        allowed_fields = {
+            "name",
+            "email",
+            "mobile",
+            "image",
+            "session",
+            "address",
+            "internship_company",
+            "internship_technology",
+            "codeforces_handle",
+            "leetcode_handle",
+        }
 
-        set_clause = ", ".join(f"{col} = :{col}" for col in updates)
+        updates = {
+            key: value
+            for key, value in updates.items()
+            if key in allowed_fields
+        }
+
+        if not updates:
+            return await self.get_by_id(student_id)
+
+        set_clause = ", ".join(
+            f"{column} = :{column}" for column in updates
+        )
+
         query = text(f"""
-            UPDATE achievements
-            SET {set_clause}
-            WHERE id = :achievement_id
-            RETURNING id
+            UPDATE students
+            SET {set_clause}, updated_at = NOW()
+            WHERE student_id = :student_id
+              AND deleted_at IS NULL
+            RETURNING *
         """)
-        result = await self.session.execute(query, {**updates, "achievement_id": achievement_id})
-        await self.session.commit()
-        if not result.scalar_one_or_none():
-            return None
-        return await self.get_by_id(achievement_id)
 
-    async def delete(self, achievement_id: int) -> bool:
-        query = text("DELETE FROM achievements WHERE id = :achievement_id")
-        result = await self.session.execute(query, {"achievement_id": achievement_id})
+        result = await self.session.execute(
+            query,
+            {**updates, "student_id": student_id},
+        )
+
         await self.session.commit()
+
+        row = result.mappings().one_or_none()
+
+        return StudentResponse.model_validate(dict(row)) if row else None
+
+    async def delete(self, student_id: str) -> bool:
+        """Soft-delete a student."""
+
+        query = text("""
+            UPDATE students
+            SET deleted_at = NOW(),
+                updated_at = NOW()
+            WHERE student_id = :student_id
+              AND deleted_at IS NULL
+        """)
+
+        result = await self.session.execute(
+            query, {"student_id": student_id}
+        )
+
+        await self.session.commit()
+
         return (result.rowcount or 0) > 0

@@ -4,13 +4,7 @@ from app.models.achievement import (
     AchievementResponse,
     AchievementUpdate,
 )
-from app.models.chat import (
-    AgentStepTrace,
-    ChatMessage,
-    ChatRequest,
-    ChatResponse,
-    SSEEvent,
-)
+
 from app.models.spl import (
     SPLBase,
     SPLCategory,

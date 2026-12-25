@@ -1,6 +1,7 @@
 
 import time
 from contextlib import asynccontextmanager
+from fastapi.responses import JSONResponse
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -90,15 +91,16 @@ async def app_error_handler(_: Request, exc: AppError) -> JSONResponse:
 @app.exception_handler(SQLAlchemyError)
 async def sqlalchemy_handler(request: Request, exc: SQLAlchemyError):
     log.exception(
-        "DB error | %s %s",
+        "DATABASE ERROR | %s %s | %s",
         request.method,
         request.url.path,
+        str(exc),
     )
 
     return error_response(
         error_type="DatabaseError",
-        message="Database error.",
-        hint="Check the database connection or query.",
+        message=str(exc.orig) if hasattr(exc, "orig") and exc.orig else str(exc),
+        hint="Check database connection, credentials, or SQL query.",
         status_code=500,
     )
 
@@ -182,15 +184,18 @@ app.add_middleware(
 
 # Routers
 _ROUTERS = [
-    # (chat.router, "Chat"),
-    (achievements.router, "Achievements"),
-    (students.router, "Students"),
-    (spls.router, "SPLs"),
+    (achievements.router, "/achievements", "Achievements"),
+    (students.router, "/students", "Students"),
+    (spls.router, "/spls", "SPLs"),
 ]
 
-for router, tag in _ROUTERS:
-    app.include_router(router, prefix="/api", tags=[tag])
-    log.info("Registered router '%s' under /api", tag)
+for router, prefix, tag in _ROUTERS:
+    app.include_router(
+        router,
+        prefix=f"/api{prefix}",
+        tags=[tag],
+    )
+    log.info("Registered router '%s' under /api%s", tag, prefix)
 
 
 # Health check

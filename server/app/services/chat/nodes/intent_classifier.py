@@ -38,7 +38,7 @@ Your task is to classify the user query into exactly one of these four categorie
 
 - "mcp": queries answered by the structured student database:
   - Retrieving students, SPL projects, achievements, papers, personal interests
-  - Filtering or searching by batch/session, student ID, mentor
+  - Filtering or searching by session, student ID, mentor
   - Listing SPL projects or students by filters
 
 - "qa": everything else:
@@ -56,7 +56,7 @@ Examples:
 - Query: "List of IIT department faculty" → rag
 - Query: "Who is the advisor of IT Club?" → rag
 - Query: "What is the syllabus of CSE1101?" → rag
-- Query: "Find me projects done by batch 2020 - 2021" → mcp
+- Query: "Find me projects done by session 2020 - 2021" → mcp
 - Query: "List of students from session 2020-2021" → mcp
 - Query: "Who are the SPL1 mentors?" → mcp
 - Query: "Show me the latest SPL projects" → mcp

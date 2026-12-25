@@ -11,35 +11,31 @@ class LoginRequest(BaseModel):
     password: str
 
 
-@router.post("/signup", response_model=StudentResponse, status_code=status.HTTP_201_CREATED)
-async def register_student(
-    payload: StudentCreate,
-    service: StudentServiceDep,
-) -> StudentResponse:
-    return await service.register_student(payload)
+# @router.post("/signup", response_model=StudentResponse, status_code=status.HTTP_201_CREATED)
+# async def register_student(
+#     payload: StudentCreate,
+#     service: StudentServiceDep,
+# ) -> StudentResponse:
+#     return await service.register_student(payload)
 
 
-@router.post("/signin", response_model=StudentResponse)
-async def signin_student(
-    payload: LoginRequest,
-    service: StudentServiceDep,
-) -> StudentResponse:
-    return await service.authenticate_student(payload.email, payload.password)
+# @router.post("/signin", response_model=StudentResponse)
+# async def signin_student(
+#     payload: LoginRequest,
+#     service: StudentServiceDep,
+# ) -> StudentResponse:
+#     return await service.authenticate_student(payload.email, payload.password)
 
 
 @router.get("/", response_model=list[StudentResponse])
 async def list_students(
     service: StudentServiceDep,
     q: str | None = Query(default=None, description="Search by name, roll, or bio"),
-    batch: int | None = Query(default=None, ge=1, le=50),
-    skill: str | None = Query(default=None),
     limit: int = Query(default=20, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
 ) -> list[StudentResponse]:
     return await service.search_students(
         search_term=q,
-        batch=batch,
-        skill=skill,
         limit=limit,
         offset=offset,
     )

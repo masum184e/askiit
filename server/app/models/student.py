@@ -17,13 +17,11 @@ class StudentBase(DomainBaseModel):
     roll: str = Field(..., min_length=4, max_length=20, examples=["BSSE-1401"])
     name: str = Field(..., min_length=2, max_length=120)
     email: EmailStr
-    batch: int = Field(..., ge=1, le=50, description="IIT batch number (e.g., 14)")
     session: str = Field(..., max_length=20, examples=["2021-22"])
     bio: str | None = Field(default=None, max_length=1000)
     github_url: HttpUrl | None = None
     linkedin_url: HttpUrl | None = None
     codeforces_handle: str | None = Field(default=None, max_length=60)
-    skills: list[str] = Field(default_factory=list)
 
     @field_validator("roll", mode="before")
     @classmethod
@@ -47,10 +45,9 @@ class StudentUpdate(DomainBaseModel):
     github_url: HttpUrl | None = None
     linkedin_url: HttpUrl | None = None
     codeforces_handle: str | None = Field(default=None, max_length=60)
-    skills: list[str] | None = None
 
 
 class StudentResponse(StudentBase):
-    id: int
+    student_id: int
     created_at: datetime | None = None
     updated_at: datetime | None = None
