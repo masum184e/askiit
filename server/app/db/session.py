@@ -3,10 +3,14 @@ from sqlalchemy.ext.asyncio import (
     async_sessionmaker,
     create_async_engine,
 )
+from sqlalchemy import create_engine
+
+from langchain_community.utilities import SQLDatabase
 
 from app.core.config import settings
 
-# Create async database engine
+
+# Async database engine (FastAPI)
 engine = create_async_engine(
     settings.DATABASE_URL,
     echo=settings.ENVIRONMENT == "development",
@@ -16,7 +20,6 @@ engine = create_async_engine(
 )
 
 
-# Create async session factory
 AsyncSessionLocal = async_sessionmaker(
     bind=engine,
     class_=AsyncSession,
@@ -25,7 +28,21 @@ AsyncSessionLocal = async_sessionmaker(
 )
 
 
-# FastAPI database dependency
 async def get_db():
     async with AsyncSessionLocal() as session:
         yield session
+
+
+# Sync database engine (LangChain)
+sync_database_url = settings.DATABASE_URL.replace(
+    "postgresql+asyncpg://",
+    "postgresql+psycopg://",
+)
+
+sync_engine = create_engine(
+    sync_database_url,
+    pool_pre_ping=True,
+)
+
+# LangChain SQLDatabase
+get_sync_db = SQLDatabase(sync_engine)
