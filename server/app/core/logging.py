@@ -57,6 +57,12 @@ def _configure_logging() -> None:
 
     root.addHandler(file_handler)
 
+    # --- Route uvicorn's loggers through ours (works with log_config=None) ---
+    for name in ("uvicorn", "uvicorn.error", "uvicorn.access"):
+        lg = logging.getLogger(name)
+        lg.handlers.clear()
+        lg.propagate = True
+
     root.info("Logging initialized -> %s", log_file)
 
 
