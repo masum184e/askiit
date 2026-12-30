@@ -24,6 +24,7 @@ class Settings(BaseSettings):
     APP_VERSION: str = "1.0.0"
     ENVIRONMENT: Literal["development", "staging", "production"] = "development"
     LOG_LEVEL: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
+    LOG_DIR: Path = SERVER_ROOT / "output" / "logs"
 
     CORS_ORIGINS: list[str] = Field(
         default_factory=lambda: ["http://localhost:3000"]
