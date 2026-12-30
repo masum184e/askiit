@@ -34,8 +34,6 @@ class ReactAgent:
         thread_id: str = "default",
     ) -> str:
 
-        print(f"\nUser: {user_input}")
-
         # Conversation configuration
         config = {
             "configurable": {
@@ -60,36 +58,6 @@ class ReactAgent:
         response = self._extract_text(
             result["messages"]
         )
-
-        print(f"\nAssistant: {response}")
-        # Print token usage
-        for message in reversed(result["messages"]):
-        
-            if isinstance(message, AIMessage) and not message.tool_calls:
-            
-                print("\n--- TOKEN USAGE ---")
-
-                print(
-                    "Input Tokens:",
-                    message.usage_metadata.get("input_tokens", 0)
-                )
-                
-                print(
-                    "Output Tokens:",
-                    message.usage_metadata.get("output_tokens", 0)
-                )
-
-                print(
-                    "Total Tokens:",
-                    message.usage_metadata.get("total_tokens", 0)
-                )
-
-                print(
-                    "Finish Reason:",
-                    message.response_metadata.get("finish_reason")
-                )
-
-                break
 
         return response
 
@@ -148,22 +116,16 @@ async def main():
         user_input = input("\nYou: ").strip()
 
         if user_input.lower() in ["exit", "quit", "bye"]:
-            print("\nGoodbye!")
             break
 
         if not user_input:
             continue
 
-        try:
+        response = await agent.chat(
+            user_input=user_input,
+            thread_id=thread_id,
+        )
 
-            response = await agent.chat(
-                user_input=user_input,
-                thread_id=thread_id,
-            )
-
-        except Exception as e:
-
-            print(f"\nError: {str(e)}")
 
 
 if __name__ == "__main__":
