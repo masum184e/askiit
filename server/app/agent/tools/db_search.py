@@ -1,13 +1,18 @@
+from langchain_community.utilities import SQLDatabase
 from langchain_community.agent_toolkits.sql.toolkit import SQLDatabaseToolkit
 
 from app.agent.llm import LLM
-from app.db.session import get_sync_db
+from app.core.config import settings
 
-# Initialize toolkit
+
 llm = LLM().get_model()
 
+db = SQLDatabase.from_uri(
+    settings.DATABASE_URL,
+)
+
 toolkit = SQLDatabaseToolkit(
-    db=get_sync_db,
+    db=db,
     llm=llm,
 )
 
