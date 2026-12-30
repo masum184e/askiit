@@ -45,7 +45,7 @@ class Settings(BaseSettings):
 
     # RAG / Ingestion
     SUPPORTED: set[str] = {".txt", ".md"}
-    INGESTION_REPORT: Path = SERVER_ROOT / "app" / "reports"
+    INGESTION_REPORT: Path = SERVER_ROOT / "reports"
     DATA_DIR: Path = SERVER_ROOT / "app" / "agent" / "rag" / "static" / "documents"
     CHUNK_SIZE: int = Field(default=800, gt=0)
     CHUNK_OVERLAP: int = Field(default=100, ge=0)
