@@ -9,7 +9,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.logger import get_logger, StepTimer
 from app.routers import student, chat
-# from app.services.chat.tracing import setup_tracing
+from app.agent.tracing import setup_tracing
 from app.db.session import engine
 from app.utils.helper import error_response
 from app.utils.log_color import (
@@ -68,7 +68,7 @@ log.info("Booting AskIIT API...")
 # Tracing setup
 # try:
 #     with StepTimer(log, "Tracing setup"):
-#         setup_tracing()
+setup_tracing()
 # except Exception:
 #     log.exception("Tracing initialization failed")
 

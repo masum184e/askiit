@@ -62,6 +62,12 @@ class Settings(BaseSettings):
     GROQ_TIMEOUT: int = Field(default=60, gt=0)
     GROQ_MAX_RETRIES: int = Field(default=2, ge=0)
 
+    # LangSmith Observability
+    LANGSMITH_TRACING: str = "false"
+    LANGSMITH_API_KEY: SecretStr | None = None
+    LANGSMITH_ENDPOINT: str = "https://api.smith.langchain.com"
+    LANGSMITH_PROJECT: str = "askiit"
+
     @property
     def is_production(self) -> bool:
         return self.ENVIRONMENT == "production"
