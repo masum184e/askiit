@@ -25,6 +25,9 @@ class Settings(BaseSettings):
     ENVIRONMENT: Literal["development", "staging", "production"] = "development"
     LOG_LEVEL: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
     LOG_DIR: Path = SERVER_ROOT / "output" / "logs"
+    NOISY_LOGGERS: list[str] = Field(
+        default_factory=lambda: ["sqlalchemy.engine", "sqlalchemy.engine.Engine", "httpx", "httpcore", "groq", "openai", "urllib3", "asyncio"]
+    )
 
     CORS_ORIGINS: list[str] = Field(
         default_factory=lambda: ["http://localhost:3000"]
@@ -38,6 +41,7 @@ class Settings(BaseSettings):
     DB_POOL_SIZE: int = Field(default=10, ge=1, le=50)
     DB_MAX_OVERFLOW: int = Field(default=20, ge=0, le=100)
     DB_POOL_PRE_PING: bool = True
+    DB_ECHO: bool = False
 
     # Chroma Vector Database
     CHROMA_PERSIST_DIRECTORY: Path = SERVER_ROOT / "app" / "agent" / "rag" / "static" / "chroma"

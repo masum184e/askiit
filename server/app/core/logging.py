@@ -7,7 +7,7 @@ from app.core.config import settings
 
 LOG_DIR = settings.LOG_DIR
 
-LOG_LEVEL = LOG_LEVEL = getattr(logging, settings.LOG_LEVEL)
+LOG_LEVEL = getattr(logging, settings.LOG_LEVEL)
 
 DATE_FORMAT = "%Y-%m-%d %H:%M:%S"
 
@@ -22,6 +22,23 @@ def _configure_logging() -> None:
 
     root = logging.getLogger()
     root.setLevel(LOG_LEVEL)
+
+    # Remove previously configured root handlers.
+    root.handlers.clear()
+
+    # Suppress noisy third-party loggers.
+    for name in settings.NOISY_LOGGERS:
+        logger = logging.getLogger(name)
+    
+        logger.setLevel(logging.WARNING)
+        logger.handlers.clear()
+        logger.propagate = True
+
+    # Route Uvicorn logs through root handlers.
+    for name in ("uvicorn", "uvicorn.error", "uvicorn.access"):
+        logger = logging.getLogger(name)
+        logger.handlers.clear()
+        logger.propagate = True
 
     # --- Console logging ---
     console_handler = logging.StreamHandler(sys.stdout)
@@ -50,18 +67,12 @@ def _configure_logging() -> None:
 
     file_handler.setFormatter(
         logging.Formatter(
-            fmt=CONSOLE_FORMAT,
+            fmt=FILE_FORMAT,
             datefmt=DATE_FORMAT,
         )
     )
 
     root.addHandler(file_handler)
-
-    # --- Route uvicorn's loggers through ours (works with log_config=None) ---
-    for name in ("uvicorn", "uvicorn.error", "uvicorn.access"):
-        lg = logging.getLogger(name)
-        lg.handlers.clear()
-        lg.propagate = True
 
     root.info("Logging initialized -> %s", log_file)
 
