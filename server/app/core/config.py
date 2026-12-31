@@ -29,8 +29,8 @@ class Settings(BaseSettings):
         default_factory=lambda: ["sqlalchemy.engine", "sqlalchemy.engine.Engine", "httpx", "httpcore", "groq", "openai", "urllib3", "asyncio"]
     )
 
-    CORS_ORIGINS: list[str] = Field(
-        default_factory=lambda: ["http://localhost:3000"]
+    ALLOWED_ORIGINS: list[str] = Field(
+        default_factory=lambda: ["http://localhost:3000", "https://askiit.vercel.app"]
     )
 
     # Database
@@ -48,12 +48,15 @@ class Settings(BaseSettings):
     CHROMA_COLLECTION_NAME: str = "rag_documents"
     CHROMA_DISTANCE_METRIC: Literal["cosine", "l2", "ip"] = "cosine"
 
-    # RAG / Ingestion
+    # RAG: Ingestion
     SUPPORTED: set[str] = {".txt", ".md"}
     INGESTION_REPORT: Path = SERVER_ROOT / "reports"
     DATA_DIR: Path = SERVER_ROOT / "app" / "agent" / "rag" / "static" / "documents"
     CHUNK_SIZE: int = Field(default=800, gt=0)
     CHUNK_OVERLAP: int = Field(default=100, ge=0)
+
+    # RAG: Retrieval
+    RETRIEVER_K: int = Field(default=3, ge=1)
 
     # Embedding Model
     EMBEDDING_MODEL_NAME: str = "sentence-transformers/all-MiniLM-L6-v2"

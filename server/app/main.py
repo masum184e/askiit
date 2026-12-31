@@ -1,26 +1,23 @@
 import time
 import asyncio
-from contextlib import asynccontextmanager
-
-from fastapi import FastAPI, Request
-from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
+from fastapi import FastAPI, Request
+from contextlib import asynccontextmanager
 from sqlalchemy.exc import SQLAlchemyError
+from fastapi.middleware.cors import CORSMiddleware
 
-# from app.logger import get_logger, StepTimer
-from app.core.logging import get_logger
-from app.routers import student, chat
-from app.agent.tracing import setup_tracing
 from app.db.session import engine
+from app.core.config import settings
+from app.routers import student, chat
+from app.core.logging import get_logger
 from app.utils.helper import error_response
+from app.agent.tracing import setup_tracing
 from app.utils.log_color import (
     color_for_status,
     FAILED_COLOR,
     RESET,
     REQUEST_COLOR,
 )
-
-# from app.services.chat.nodes.rag_service import rag_service
 
 log = get_logger(__name__)
 
@@ -62,15 +59,15 @@ log = get_logger(__name__)
 #         # log.exception("Database shutdown failed")
 
 
-# # Application startup
-# # log.info("Booting AskIIT API...")
+# Application startup
+log.info("Booting AskIIT API...")
 
-# # Tracing setup
-# # try:
-# #     with StepTimer(log, "Tracing setup"):
-# setup_tracing()
-# # except Exception:
-# #     log.exception("Tracing initialization failed")
+# Tracing setup
+# try:
+#     with StepTimer(log, "Tracing setup"):
+setup_tracing()
+# except Exception:
+#     log.exception("Tracing initialization failed")
 
 
 app = FastAPI(
@@ -81,38 +78,36 @@ app = FastAPI(
 )
 
 
-# # Exception handlers
-# @app.exception_handler(SQLAlchemyError)
-# async def sqlalchemy_handler(request: Request, exc: SQLAlchemyError):
-#     # log.exception(
-#     #     "DB error | %s %s",
-#     #     request.method,
-#     #     request.url.path,
-#     # )
+# Exception handlers
+@app.exception_handler(SQLAlchemyError)
+async def sqlalchemy_handler(request: Request, exc: SQLAlchemyError):
+    log.exception(
+        "DB error | %s %s",
+        request.method,
+        request.url.path,
+    )
 
-#     return error_response(
-#         error_type="DatabaseError",
-#         message="Database error.",
-#         hint="Check the database connection or query.",
-#         status_code=500,
-#     )
+    return error_response(
+        error_type="DatabaseError",
+        message="Database error.",
+        hint="Check the database connection or query.",
+        status_code=500,
+    )
 
+@app.exception_handler(Exception)
+async def unhandled_handler(request: Request, exc: Exception):
+    log.exception(
+        "Unhandled error | %s %s",
+        request.method,
+        request.url.path,
+    )
 
-# @app.exception_handler(Exception)
-# async def unhandled_handler(request: Request, exc: Exception):
-#     # log.exception(
-#     #     "Unhandled error | %s %s",
-#     #     request.method,
-#     #     request.url.path,
-#     # )
-
-#     return error_response(
-#         error_type="ServerError",
-#         message="Internal server error.",
-#         hint="Unexpected server error.",
-#         status_code=500,
-#     )
-
+    return error_response(
+        error_type="ServerError",
+        message="Internal server error.",
+        hint="Unexpected server error.",
+        status_code=500,
+    )
 
 # Request logging middleware
 @app.middleware("http")
@@ -160,19 +155,14 @@ async def log_requests(request: Request, call_next):
     return response
 
 
-# # CORS
-# ALLOWED_ORIGINS = [
-#     "https://askiit.vercel.app",
-#     "http://localhost:3000",
-# ]
-
-# app.add_middleware(
-#     CORSMiddleware,
-#     allow_origins=ALLOWED_ORIGINS,
-#     allow_credentials=True,
-#     allow_methods=["*"],
-#     allow_headers=["*"],
-# )
+# CORS
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.ALLOWED_ORIGINS,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 
 # Routers
@@ -187,10 +177,27 @@ for router, tag in _ROUTERS:
     app.include_router(router, prefix="/api", tags=[tag])
     log.info("Registered router '%s' under /api", tag)
 
-# # Health check
-# @app.get("/health", tags=["Health"])
-# async def health():
-#     return {"status": "healthy"}
+# Health check
+@app.get("/health", tags=["Health"])
+async def health():
+    try:
+        async with engine.connect() as conn:
+            await conn.execute(text("SELECT 1"))
+
+        return {
+            "status": "healthy",
+            "database": "connected",
+        }
+
+    except SQLAlchemyError:
+        log.exception("Database health check failed")
+
+        return error_response(
+            error_type="DatabaseError",
+            message="Database connection failed.",
+            hint="Check the database connection.",
+            status_code=503,
+        )
 
 
 # Root endpoint
