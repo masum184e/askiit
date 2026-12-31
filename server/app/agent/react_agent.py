@@ -126,7 +126,7 @@ async def main():
             thread_id=thread_id,
         )
 
-
+        print(f"AI: {response}")
 
 if __name__ == "__main__":
 
