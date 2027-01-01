@@ -1,20 +1,26 @@
+import logging
 import os
-
-from langsmith import Client
+from functools import lru_cache
 
 from app.core.config import settings
 
+logger = logging.getLogger(__name__)
+
+
+@lru_cache
 def setup_tracing(project: str | None = None) -> bool:
-    """
-    python-decouple reads .env but does NOT put values into os.environ,
-    while LangSmith only reads os.environ. So copy them across here.
+    key = settings.LANGSMITH_API_KEY
+    api_key = key.get_secret_value().strip() if key else ""
+    enabled = settings.LANGSMITH_TRACING and bool(api_key)
 
-    Safe to call from multiple entry points (ingestion, generation);
-    only the first call does the work.
-    """
+    os.environ["LANGSMITH_TRACING"] = "true" if enabled else "false"
+    if enabled:
+        os.environ["LANGSMITH_API_KEY"] = api_key
+        os.environ["LANGSMITH_ENDPOINT"] = settings.LANGSMITH_ENDPOINT
+        os.environ["LANGSMITH_PROJECT"] = project or settings.LANGSMITH_PROJECT
 
-    # Explicitly expose Pydantic settings to the SDK
-    os.environ["LANGSMITH_TRACING"] = settings.LANGSMITH_TRACING
-    os.environ["LANGSMITH_API_KEY"] = settings.LANGSMITH_API_KEY.get_secret_value()
-    os.environ["LANGSMITH_ENDPOINT"] = settings.LANGSMITH_ENDPOINT
-    os.environ["LANGSMITH_PROJECT"] = settings.LANGSMITH_PROJECT
+    logger.warning(
+        "LangSmith tracing=%s, key_present=%s, project=%s",
+        enabled, bool(api_key), project or settings.LANGSMITH_PROJECT,
+    )
+    return enabled
